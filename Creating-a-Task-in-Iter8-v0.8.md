@@ -107,3 +107,5 @@ The `basecli/experiment.go` has an experiment method called `buildTasks()` which
 			}
 // more stuff below
 ```
+
+At this point, you have fully defined task. Unfortunately, using this task in an experiment will cause the experiment to fail, since the task is not implemented and its run will result in an error. We will continue with its development as follows.
