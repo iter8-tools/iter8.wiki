@@ -2,7 +2,7 @@ Iter8's `gen-load-and-collect-metrics` task enables load test for HTTP services 
 
 This documentation describes the process used to develop the `gen-load-and-collect-metrics-grpc` task which enables load test for gRPC services and built on top of ghz.
 
-## collect-grpc.go
+## Scaffolding the task
 
 We will create the logic for `gen-load-and-collect-metrics-grpc` task in a file named `collect-grpc.go`. Create this file in the `base` folder as follows.
 
@@ -85,7 +85,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 
 At this point, the above file is mostly stubbed, and the collectGRPCTask is unimplemented. However, the fact that we have a valid task definition, which we can use to make progress.
 
-## buildTasks()
+## Making experiment builder aware of this task
 
 The `basecli/experiment.go` has an experiment method called `buildTasks()` which builds various tasks within the experiment from the YAML spec of the experiment. We will extend it as follows to build the newly defined task above.
 
@@ -95,7 +95,8 @@ The `basecli/experiment.go` has an experiment method called `buildTasks()` which
 			case base.CollectTaskName:
 				task, err = base.MakeCollect(&t)
 				e.tasks = append(e.tasks, task)
-			case base.CollectGPRCTaskName:
+			// new stuff in the next three lines
+                        case base.CollectGPRCTaskName:
 				task, err = base.MakeCollectGRPC(&t)
 				e.tasks = append(e.tasks, task)
 			case base.AssessTaskName:
