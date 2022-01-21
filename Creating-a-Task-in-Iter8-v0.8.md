@@ -226,3 +226,113 @@ type collectGRPCInputs struct {
 	VersionInfo []*versionGRPC `json:"versionInfo" yaml:"versionInfo" validate:"required,notallnil"`
 }
 ```
+
+## 4. Implement the `Run` method
+
+Time to implement the run method for this task. We omit the details of some of the other methods/functions that the Run method calls. This is the core logic for the execution of this task.
+
+```go
+// Run executes this task
+func (t *collectGRPCTask) Run(exp *Experiment) error {
+	var err error
+	// ToDo: uncomment the following if needed; or remove if not needed
+	// t.initializeDefaults()
+
+	if len(t.With.VersionInfo) == 0 {
+		log.Logger.Error("collect task must specify info for at least one version")
+		return errors.New("collect task must specify info for at least one version")
+	}
+
+	// initialize a slice to hold results from the ghz tests
+	gr := make([]*runner.Report, len(t.With.VersionInfo))
+
+	// run ghz test for each version sequentially
+	for j := range t.With.VersionInfo {
+		log.Logger.Trace("initiating ghz for version ", j)
+		var data *runner.Report
+		var err error
+		if t.With.VersionInfo[j] == nil {
+			data = nil
+		} else {
+			data, err = t.resultForVersion(j)
+			if err == nil {
+				gr[j] = data
+			} else {
+				return err
+			}
+		}
+	}
+
+	// this task populates insights within the experiment results
+        // initialize insights if it is nil
+	if exp.Result.Insights == nil {
+		exp.Result.InitInsights(len(t.With.VersionInfo))
+	}
+	in := exp.Result.Insights
+
+	// this task creates metrics
+	// hence we will set InsightTypeMetrics
+	err = in.setInsightType(InsightTypeMetrics)
+	if err != nil {
+		return err
+	}
+
+	// this task creates metrics of type sample
+	// hence, we will set InsightTypeSampleMetrics
+	// reports produce visual histograms after seeing this insight type
+	err = in.setInsightType(InsightTypeSampleMetrics)
+	if err != nil {
+		return err
+	}
+
+	for i := range t.With.VersionInfo {
+		if gr[i] != nil {
+			// grpc request count
+			m := iter8BuiltInPrefix + "/" + gRPCRequestCountMetricName
+			mm := MetricMeta{
+				Description: "number of gRPC requests sent",
+				Type:        CounterMetricType,
+			}
+			in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
+
+			// error count & rate
+			val := float64(0)
+			for code, count := range fm[i].RetCodes {
+				if t.errorCode(code) {
+					val += float64(count)
+				}
+			}
+
+			// error count
+			m = iter8BuiltInPrefix + "/" + gRPCErrorCountMetricName
+			mm = MetricMeta{
+				Description: "number of responses that were errors",
+				Type:        CounterMetricType,
+			}
+			in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
+
+			// error-rate
+			m = iter8BuiltInPrefix + "/" + gRPCErrorRateMetricName
+			rc := float64(gr[i].DurationHistogram.Count)
+			if rc != 0 {
+				mm = MetricMeta{
+					Description: "fraction of responses that were errors",
+					Type:        GaugeMetricType,
+				}
+				in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
+			}
+
+			// latency sample
+			m = iter8BuiltInPrefix + "/" + grpcLatencySampleMetricName
+			mm = MetricMeta{
+				Description: "gRPC Latency Sample",
+				Type:        SampleMetricType,
+				Units:       StringPointer("msec"),
+			}
+			lh := latencySample(in.MetricsInfo[m], gr[i].DurationHistogram)
+			in.addMetricValueAndInfo(m, mm, lh)
+		}
+	}
+	return nil
+}
+```
