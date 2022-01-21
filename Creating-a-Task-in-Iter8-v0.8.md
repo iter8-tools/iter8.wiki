@@ -264,7 +264,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 	}
 
 	// this task populates insights within the experiment results
-        // initialize insights if it is nil
+	// initialize insights if it is nil
 	if exp.Result.Insights == nil {
 		exp.Result.InitInsights(len(t.With.VersionInfo))
 	}
@@ -285,9 +285,10 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 		return err
 	}
 
-	for i := range t.With.VersionInfo {
-		if gr[i] != nil {
-			// grpc request count
+	// populate all the metrics collected by this task
+	for i := range t.With.VersionInfo { // for each version
+		if gr[i] != nil { // assuming something was collected for this version
+			// populate grpc request count
 			m := iter8BuiltInPrefix + "/" + gRPCRequestCountMetricName
 			mm := MetricMeta{
 				Description: "number of gRPC requests sent",
@@ -295,7 +296,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 			}
 			in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
 
-			// error count & rate
+			// populate error count & rate
 			val := float64(0)
 			for code, count := range fm[i].RetCodes {
 				if t.errorCode(code) {
@@ -303,7 +304,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 				}
 			}
 
-			// error count
+			// populate error count
 			m = iter8BuiltInPrefix + "/" + gRPCErrorCountMetricName
 			mm = MetricMeta{
 				Description: "number of responses that were errors",
@@ -311,7 +312,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 			}
 			in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
 
-			// error-rate
+			// populate error-rate
 			m = iter8BuiltInPrefix + "/" + gRPCErrorRateMetricName
 			rc := float64(gr[i].DurationHistogram.Count)
 			if rc != 0 {
@@ -322,7 +323,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 				in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
 			}
 
-			// latency sample
+			// populate latency sample
 			m = iter8BuiltInPrefix + "/" + grpcLatencySampleMetricName
 			mm = MetricMeta{
 				Description: "gRPC Latency Sample",
