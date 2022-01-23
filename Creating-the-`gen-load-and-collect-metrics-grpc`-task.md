@@ -229,31 +229,64 @@ type collectGRPCInputs struct {
 
 ## 4. Implement the `Run` method
 
-Time to implement the run method for this task. We omit the details of some of the other methods/functions that the Run method calls. This is the core logic for the execution of this task.
+Time to implement the run method for this task. We omit the details of some of the other methods/functions that the Run method calls. We will start by creating an outline of the run method, and then fill in the details.
 
+### 4.a) Outline of the `Run` method
 ```go
 // Run executes this task
 func (t *collectGRPCTask) Run(exp *Experiment) error {
-	var err error
-	// ToDo: uncomment the following if needed; or remove if not needed
-	// t.initializeDefaults()
+	// 1. initialize defaults
 
+	// 2. validate input (without going crazy in terms of rules)
+	// idea is to check for the most obvious errors here
+	// validation also happens at the chart/values level
+
+	// 3. collect raw results from ghz for each version
+
+	// run ghz test for each version sequentially
+	// collect ghz report for each version
+	// ghz reports will be further processed to populate metrics
+
+	// 4. This task has a versionInfo list input, which determines the number of versions.
+	// Hence, initialize num versions.
+
+	// 5. Populate all metrics collected by this task
+	return nil
+}
+```
+
+### 4.b) The `Run` method
+```go
+// Run executes this task
+func (t *collectGRPCTask) Run(exp *Experiment) error {
+	// 1. initialize defaults
+	var err error
+	t.initializeDefaults()
+
+	// 2. validate input (without going crazy in terms of rules)
+	// idea is to check for the most obvious errors here
+	// validation also happens at the chart/values level
 	if len(t.With.VersionInfo) == 0 {
 		log.Logger.Error("collect task must specify info for at least one version")
 		return errors.New("collect task must specify info for at least one version")
 	}
 
-	// initialize a slice to hold results from the ghz tests
+	// 3. collect raw results from ghz for each version
+
+	// initialize a slice to hold reports from the ghz tests
 	gr := make([]*runner.Report, len(t.With.VersionInfo))
 
 	// run ghz test for each version sequentially
+	// collect ghz report for each version
+	// ghz reports will be further processed to populate metrics
 	for j := range t.With.VersionInfo {
 		log.Logger.Trace("initiating ghz for version ", j)
 		var data *runner.Report
 		var err error
-		if t.With.VersionInfo[j] == nil {
+		if t.With.VersionInfo[j] == nil { // nothing to do for this version
 			data = nil
 		} else {
+			// this is where we get the raw ghz data for version j
 			data, err = t.resultForVersion(j)
 			if err == nil {
 				gr[j] = data
@@ -263,75 +296,62 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 		}
 	}
 
-	// this task populates insights within the experiment results
-	// initialize insights if it is nil
-	if exp.Result.Insights == nil {
-		exp.Result.InitInsights(len(t.With.VersionInfo))
+	// 4. This task has a versionInfo list input, which determines the number of versions.
+	// Hence, initialize num versions.
+	err = exp.Result.initNumVersions(len(t.With.VersionInfo))
+	if err != nil {
+		return err
 	}
 	in := exp.Result.Insights
 
-	// this task creates metrics
-	// hence we will set InsightTypeMetrics
-	err = in.setInsightType(InsightTypeMetrics)
-	if err != nil {
-		return err
-	}
-
-	// this task creates metrics of type sample
-	// hence, we will set InsightTypeSampleMetrics
-	// reports produce visual histograms after seeing this insight type
-	err = in.setInsightType(InsightTypeSampleMetrics)
-	if err != nil {
-		return err
-	}
-
-	// populate all the metrics collected by this task
+	// 5. Populate all metrics collected by this task
 	for i := range t.With.VersionInfo { // for each version
-		if gr[i] != nil { // assuming something was collected for this version
+		if gr[i] != nil { // assuming there is some raw ghz result to process for this version
 			// populate grpc request count
+			// ToDo: This logic breaks for looped experiments. Fix when we get to loops.
 			m := iter8BuiltInPrefix + "/" + gRPCRequestCountMetricName
 			mm := MetricMeta{
 				Description: "number of gRPC requests sent",
 				Type:        CounterMetricType,
 			}
-			in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
+			in.updateMetric(m, mm, i, float64(gr[i].Count))
 
 			// populate error count & rate
-			val := float64(0)
-			for code, count := range fm[i].RetCodes {
-				if t.errorCode(code) {
-					val += float64(count)
-				}
+			ec := float64(0)
+			for _, count := range gr[i].ErrorDist {
+				ec += float64(count)
 			}
 
-			// populate error count
+			// populate count
+			// ToDo: This logic breaks for looped experiments. Fix when we get to loops.
 			m = iter8BuiltInPrefix + "/" + gRPCErrorCountMetricName
 			mm = MetricMeta{
 				Description: "number of responses that were errors",
 				Type:        CounterMetricType,
 			}
-			in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
+			in.updateMetric(m, mm, i, ec)
 
-			// populate error-rate
+			// populate rate
+			// ToDo: This logic breaks for looped experiments. Fix when we get to loops.
 			m = iter8BuiltInPrefix + "/" + gRPCErrorRateMetricName
-			rc := float64(gr[i].DurationHistogram.Count)
+			rc := float64(gr[i].Count)
 			if rc != 0 {
 				mm = MetricMeta{
 					Description: "fraction of responses that were errors",
 					Type:        GaugeMetricType,
 				}
-				in.addMetricValueAndInfo(m, mm, float64(gr[i].DurationHistogram.Count))
+				in.updateMetric(m, mm, i, ec/rc)
 			}
 
 			// populate latency sample
-			m = iter8BuiltInPrefix + "/" + grpcLatencySampleMetricName
+			m = iter8BuiltInPrefix + "/" + gRPCLatencySampleMetricName
 			mm = MetricMeta{
 				Description: "gRPC Latency Sample",
 				Type:        SampleMetricType,
 				Units:       StringPointer("msec"),
 			}
-			lh := latencySample(in.MetricsInfo[m], gr[i].DurationHistogram)
-			in.addMetricValueAndInfo(m, mm, lh)
+			lh := latencySample(gr[i].Details)
+			in.updateMetric(m, mm, i, lh)
 		}
 	}
 	return nil
