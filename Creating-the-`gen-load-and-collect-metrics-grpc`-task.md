@@ -158,7 +158,7 @@ type collectGRPCInputs struct {
 
 Time to implement the run method for this task. We omit the details of some of the other methods/functions that the Run method calls. We will start by creating an outline of the run method, and then fill in the details.
 
-### 4.a) Outline of the `Run` method
+### 4.a) The outline
 ```go
 // Run executes this task
 func (t *collectGRPCTask) Run(exp *Experiment) error {
@@ -174,15 +174,15 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 	// collect ghz report for each version
 	// ghz reports will be further processed to populate metrics
 
-	// 4. This task has a versionInfo list input, which determines the number of versions.
-	// Hence, initialize num versions.
+	// 4. The inputs for this task determine the number of versions participating in the experiment.
+	// Hence, init insights with num versions
 
 	// 5. Populate all metrics collected by this task
 	return nil
 }
 ```
 
-### 4.b) The `Run` method
+### 4.b) The implementation
 ```go
 // Run executes this task
 func (t *collectGRPCTask) Run(exp *Experiment) error {
@@ -223,9 +223,9 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 		}
 	}
 
-	// 4. This task has a versionInfo list input, which determines the number of versions.
-	// Hence, initialize num versions.
-	err = exp.Result.initNumVersions(len(t.With.VersionInfo))
+	// 4. The inputs for this task determine the number of versions participating in the experiment.
+	// Hence, init insights with num versions
+	err = exp.Result.initInsightsWithNumVersions(len(t.With.VersionInfo))
 	if err != nil {
 		return err
 	}
