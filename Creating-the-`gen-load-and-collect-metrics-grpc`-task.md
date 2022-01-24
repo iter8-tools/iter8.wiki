@@ -17,8 +17,17 @@ import (
 	log "github.com/iter8-tools/iter8/base/log"
 )
 
-// collectgRPCInputs contain the inputs to this task.
-type collectgRPCInputs struct {
+package base
+
+import (
+	"errors"
+
+	"github.com/bojand/ghz/runner"
+	log "github.com/iter8-tools/iter8/base/log"
+)
+
+// collectGRPCInputs holds all the inputs for this task
+type collectGRPCInputs struct {
 }
 
 const (
@@ -29,57 +38,43 @@ const (
 // collectGRPCTask enables load testing of gRPC services.
 type collectGRPCTask struct {
 	taskMeta
-	With collectgRPCInputs `json:"with" yaml:"with" validate:"required"`
-}
-
-// MakeCollectGRPC constructs a CollectGRPCTask out of a collect grpc task spec
-func MakeCollectGRPC(t *TaskSpec) (Task, error) {
-	if *t.Task != CollectGPRCTaskName {
-		return nil, errors.New("task need to be " + CollectGPRCTaskName)
-	}
-	var err error
-	var jsonBytes []byte
-	var bt Task
-	// convert t to jsonBytes
-	jsonBytes, err = json.Marshal(t)
-	// convert jsonString to CollectTask
-	if err == nil {
-		ct := &collectGRPCTask{}
-		err = json.Unmarshal(jsonBytes, &ct)
-		if err != nil {
-			log.Logger.WithStackTrace(err.Error()).Error("invalid collect grpc task specification")
-			return nil, err
-		}
-
-		// validate enablese validation of grpc task specifications
-		validate := validator.New()
-		// returns nil or ValidationErrors ( []FieldError )
-		validate.RegisterValidation("notallnil", notAllNil)
-
-		err = validate.Struct(ct)
-		if err != nil {
-			log.Logger.WithStackTrace(err.Error()).Error("invalid collect grpc task specification")
-			return nil, err
-		}
-
-		bt = ct
-	}
-	return bt, err
+	With collectGRPCInputs `json:"with" yaml:"with"`
 }
 
 // initializeDefaults sets default values for the collect task
 func (t *collectGRPCTask) initializeDefaults() {
 }
 
-// GetName returns the name of the collect grpc task
-func (t *collectGRPCTask) GetName() string {
-	return CollectGPRCTaskName
+// validate task inputs
+func (t *collectGRPCTask) validateInputs() error {
+	return nil
 }
 
 // Run executes this task
 func (t *collectGRPCTask) Run(exp *Experiment) error {
+	// 1. validate inputs
+	var err error
+
+	err = t.validateInputs()
+	if err != nil {
+		return err
+	}
+
+        // 2. initialize defaults
 	t.initializeDefaults()
-	return errors.New("not implemented")
+
+	// 3. collect raw results from ghz for each version
+
+	// 4. The inputs for this task determine the number of versions participating in the experiment.
+	// Hence, init insights with num versions
+	err = exp.Result.initInsightsWithNumVersions(len(t.With.VersionInfo))
+	if err != nil {
+		return err
+	}
+	in := exp.Result.Insights
+
+	// 5. Populate all metrics collected by this task
+	return nil
 }
 ```
 
