@@ -98,32 +98,4 @@ Please refer to the `base/collect-grpc.go` file for the inputs (TBD: show marked
 
 ## 4. Implement the `Run` method
 
-Time to implement the run method for this task. We omit the details of some of the other methods/functions that the Run method calls. We will start by creating an outline of the run method, and then fill in the details.
-
-### 4.a) The outline
-```go
-// Run executes this task
-func (t *collectGRPCTask) Run(exp *Experiment) error {
-	// 1. initialize defaults
-
-	// 2. validate input (without going crazy in terms of rules)
-	// idea is to check for the most obvious errors here
-	// validation also happens at the chart/values level
-
-	// 3. collect raw results from ghz for each version
-
-	// run ghz test for each version sequentially
-	// collect ghz report for each version
-	// ghz reports will be further processed to populate metrics
-
-	// 4. The inputs for this task determine the number of versions participating in the experiment.
-	// Hence, init insights with num versions
-
-	// 5. Populate all metrics collected by this task
-	return nil
-}
-```
-
-### 4.b) The detailed implementation
-
-Please refer to the `base/collect-grpc.go` file for the detailed implementation (TBD: show marked up code in GitHub)
+Time to implement the run method for this task. Please refer to the `base/collect-grpc.go` file for the detailed implementation (TBD: show marked up code in GitHub)
