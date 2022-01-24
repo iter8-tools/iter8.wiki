@@ -75,27 +75,15 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 
 At this point, the above file is mostly stubbed, and the collectGRPCTask is unimplemented. However, we have a valid task definition, which we can use to make progress.
 
-## 2. Task building
+## 2. Building
 
-The `basecli/experiment.go` has an experiment method called `buildTasks()` which builds various tasks within the experiment from the YAML spec of the experiment. We will extend it as follows to build the newly defined task above.
+The `ExperimentSpec` struct has a custom unmarshaller which we will extend as follows.
 
 ```go
 // some stuff above
-			switch *t.Task {
-			case base.CollectTaskName:
-				task, err = base.MakeCollect(&t)
-				e.tasks = append(e.tasks, task)
-			// new stuff in the next three lines
-                        case base.CollectGPRCTaskName:
-				task, err = base.MakeCollectGRPC(&t)
-				e.tasks = append(e.tasks, task)
-			case base.AssessTaskName:
-				task, err = base.MakeAssess(&t)
-				e.tasks = append(e.tasks, task)
-			default:
-				log.Logger.Error("unknown task: " + *t.Task)
-				return errors.New("unknown task: " + *t.Task)
-			}
+                        // the two lines of code we're adding are as follows...
+			case CollectGPRCTaskName:
+				tsk = &collectGRPCTask{}
 // more stuff below
 ```
 
