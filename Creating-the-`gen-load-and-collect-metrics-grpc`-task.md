@@ -67,14 +67,9 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 
 	// 4. The inputs for this task determine the number of versions participating in the experiment.
 	// Hence, init insights with num versions
-	err = exp.Result.initInsightsWithNumVersions(len(t.With.VersionInfo))
-	if err != nil {
-		return err
-	}
-	in := exp.Result.Insights
 
 	// 5. Populate all metrics collected by this task
-	return nil
+	return errors.New("not implemented")
 }
 ```
 
