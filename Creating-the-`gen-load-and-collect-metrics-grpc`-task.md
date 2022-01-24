@@ -73,7 +73,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 }
 ```
 
-At this point, the above file is mostly stubbed, and the collectGRPCTask is unimplemented. However, the fact that we have a valid task definition, which we can use to make progress.
+At this point, the above file is mostly stubbed, and the collectGRPCTask is unimplemented. However, we have a valid task definition, which we can use to make progress.
 
 ## 2. Task building
 
