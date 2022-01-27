@@ -4,7 +4,7 @@ This documentation describes the process used to develop the `gen-load-and-colle
 
 ## 1. Scaffolding
 
-We will create the logic for `gen-load-and-collect-metrics-grpc` task in a file named `collect-grpc.go`. Create this file in the `base` folder as follows.
+We will create the logic for `gen-load-and-collect-metrics-grpc` task in the file `base/collect_grpc.go` as follows.
 
 ```go
 package base
@@ -77,13 +77,15 @@ At this point, the above file is mostly stubbed, and the collectGRPCTask is unim
 
 ## 2. Building
 
-The `ExperimentSpec` struct has a custom unmarshaller which we will extend as follows.
+The `ExperimentSpec` struct has a custom unmarshaller in the file `base/experiment.go` which we will extend as follows.
 
 ```go
 // some stuff above
                         // the two lines of code we're adding are as follows...
 			case CollectGPRCTaskName:
-				tsk = &collectGRPCTask{}
+				cgt := &collectGRPCTask{}
+				json.Unmarshal(tBytes, cgt)
+				tsk = cgt
 // more stuff below
 ```
 
@@ -98,4 +100,27 @@ Please refer to the `base/collect-grpc.go` file for the inputs (TBD: show marked
 
 ## 4. Implement the `Run` method
 
-Time to implement the run method for this task. Please refer to the `base/collect-grpc.go` file for the detailed implementation (TBD: show marked up code in GitHub)
+Time to implement the run method for this task. Please refer to the `base/collect_grpc.go` file for the detailed implementation (TBD: show marked up code in GitHub). There are two areas in this file to pay special attention.
+
+### Init insights
+This might be the first task to be executed in the experiment. So, initializing insights is necessary in this task, since it populates insights.
+```go
+	// 4. The inputs for this task determine the number of versions participating in the experiment.
+	// Hence, init insights with num versions
+	err = exp.Result.initInsightsWithNumVersions(len(t.With.VersionInfo))
+	if err != nil {
+		return err
+	}
+	in := exp.Result.Insights
+```
+
+### Update metrics
+```go
+	m := iter8BuiltInPrefix + "/" + gRPCRequestCountMetricName
+	mm := MetricMeta{
+		Description: "number of gRPC requests sent",
+		Type:        CounterMetricType,
+	}
+	in.updateMetric(m, mm, i, float64(gr[i].Count))
+```
+Use the above pattern whenever you create/update metrics (single method for both). Refer to `base/collect_grpc.go` for more context.
