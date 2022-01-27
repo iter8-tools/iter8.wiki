@@ -75,7 +75,7 @@ func (t *collectGRPCTask) Run(exp *Experiment) error {
 
 At this point, the above file is mostly stubbed, and the collectGRPCTask is unimplemented. However, we have a valid task definition, which we can use to make progress.
 
-## 2. Building
+## 2. Unmarshaling
 
 The `ExperimentSpec` struct has a custom unmarshaller in the file `base/experiment.go` which we will extend as follows.
 
@@ -91,14 +91,14 @@ The `ExperimentSpec` struct has a custom unmarshaller in the file `base/experime
 
 At this point, you have fully defined task. Unfortunately, using this task in an experiment will cause the experiment to fail, since the task is not implemented and its run will result in an error. We will continue with its development as follows.
 
-## 3. Inputs
+## 3. Defining Inputs
 The struct holding the inputs to this task was stubbed in step 1. It is now time to define the inputs properly. We will define the inputs as follows.
 
 A key thing to remember in this step is to properly document all inputs.
 
 Please refer to the `base/collect-grpc.go` file for the inputs (TBD: show marked up code in GitHub)
 
-## 4. Implement the `Run` method
+## 4. Implementing `Run`
 
 Time to implement the run method for this task. Please refer to the `base/collect_grpc.go` file for the detailed implementation (TBD: show marked up code in GitHub). There are two areas in this file to pay special attention.
 
