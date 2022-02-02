@@ -68,7 +68,7 @@ The `ExperimentSpec` struct has a custom unmarshaller in the file `base/experime
 
 ```go
                         // some stuff above
-                        // the two lines of code we're adding are as follows...
+                        // the unmarshaling code we're adding is as follows...
 			case CollectGRPCTaskName:
 				cgt := &collectGRPCTask{}
 				json.Unmarshal(tBytes, cgt)
