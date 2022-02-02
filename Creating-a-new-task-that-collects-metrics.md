@@ -18,8 +18,8 @@ type collectGRPCInputs struct {
 }
 
 const (
-	// CollectGPRCTaskName is the name of this task which performs load generation and metrics collection for gRPC services.
-	CollectGPRCTaskName = "gen-load-and-collect-metrics-grpc"
+	// CollectGRPCTaskName is the name of this task which performs load generation and metrics collection for gRPC services.
+	CollectGRPCTaskName = "gen-load-and-collect-metrics-grpc"
 )
 
 // collectGRPCTask enables load testing of gRPC services.
@@ -69,7 +69,7 @@ The `ExperimentSpec` struct has a custom unmarshaller in the file `base/experime
 ```go
 // some stuff above
                         // the two lines of code we're adding are as follows...
-			case CollectGPRCTaskName:
+			case CollectGRPCTaskName:
 				cgt := &collectGRPCTask{}
 				json.Unmarshal(tBytes, cgt)
 				tsk = cgt
