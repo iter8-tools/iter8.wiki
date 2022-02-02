@@ -111,3 +111,23 @@ This might be the first task to be executed in the experiment. So, initializing 
 	in.updateMetric(m, mm, i, float64(gr[i].Count))
 ```
 Use the above pattern whenever you create/update metrics (single method for both). Refer to `base/collect_grpc.go` for more context.
+
+## 5. Testing the task
+You have two options for testing a task, both of which you will exercise at some stage.
+
+1. Write the unit test that programmatically tests your task (see examples of unit tests for tasks in the `base` package)
+2. Create an `experiment.yaml` file with your task in it. Create a chart with this `experiment.yaml` as the "experiment template". You can do this as follows.
+```shell
+iter8 hub load-test
+cd load-test
+echo '{{ define "load-test.experiment" -}}' > templates/_experiment.tpl
+cat <your experiment.yaml> >> templates/_experiment.tpl
+echo '{{ end }}' >> templates/_experiment.tpl
+```
+
+You can now do
+```
+iter8 run
+```
+
+This will run the experiment containing your new task.
