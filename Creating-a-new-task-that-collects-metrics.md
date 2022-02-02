@@ -11,8 +11,6 @@ package base
 
 import (
 	"errors"
-
-	log "github.com/iter8-tools/iter8/base/log"
 )
 
 // collectGRPCInputs holds all the inputs for this task
