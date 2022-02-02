@@ -10,19 +10,8 @@ We will create the logic for `gen-load-and-collect-metrics-grpc` task in the fil
 package base
 
 import (
-	"encoding/json"
 	"errors"
 
-	"github.com/go-playground/validator/v10"
-	log "github.com/iter8-tools/iter8/base/log"
-)
-
-package base
-
-import (
-	"errors"
-
-	"github.com/bojand/ghz/runner"
 	log "github.com/iter8-tools/iter8/base/log"
 )
 
