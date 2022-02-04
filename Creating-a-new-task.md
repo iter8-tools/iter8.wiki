@@ -67,19 +67,19 @@ At this point, the above file is mostly stubbed, and the collectGRPCTask is unim
 The `ExperimentSpec` struct has a custom unmarshaller in the file `base/experiment.go` which we will extend as follows.
 
 ```go
-                        // some stuff above
-                        // the unmarshaling code we're adding is as follows...
-			case CollectGRPCTaskName:
-				cgt := &collectGRPCTask{}
-				json.Unmarshal(tBytes, cgt)
-				tsk = cgt
-                        // more stuff below
+// some stuff above
+// the unmarshaling code we're adding is as follows...
+case CollectGRPCTaskName:
+	cgt := &collectGRPCTask{}
+	json.Unmarshal(tBytes, cgt)
+	tsk = cgt
+// more stuff below
 ```
 
 At this point, you have fully defined task. Unfortunately, using this task in an experiment will cause the experiment to fail, since the task is not implemented and its run will result in an error. We will continue with its development as follows.
 
 ## 3. Defining Inputs
-The struct holding the inputs to this task was stubbed in step 1. It is now time to define the inputs properly. We will define the inputs as follows.
+The struct holding the inputs to this task was stubbed in [step 1](https://github.com/iter8-tools/iter8/wiki/Creating-a-new-task#1-scaffolding). It is now time to define the inputs properly. We will define the inputs as follows.
 
 A key thing to remember in this step is to properly document all inputs.
 
@@ -92,23 +92,23 @@ Time to implement the run method for this task. Please refer to the `base/collec
 ### Init insights
 This might be the first task to be executed in the experiment. So, initializing insights is necessary in this task, since it populates insights.
 ```go
-	// 4. The inputs for this task determine the number of versions participating in the experiment.
-	// Hence, init insights with num versions
-	err = exp.Result.initInsightsWithNumVersions(len(t.With.VersionInfo))
-	if err != nil {
-		return err
-	}
-	in := exp.Result.Insights
+// 4. The inputs for this task determine the number of versions participating in the experiment.
+// Hence, init insights with num versions
+err = exp.Result.initInsightsWithNumVersions(len(t.With.VersionInfo))
+if err != nil {
+	return err
+}
+in := exp.Result.Insights
 ```
 
 ### Update metrics
 ```go
-	m := iter8BuiltInPrefix + "/" + gRPCRequestCountMetricName
-	mm := MetricMeta{
-		Description: "number of gRPC requests sent",
-		Type:        CounterMetricType,
-	}
-	in.updateMetric(m, mm, i, float64(gr[i].Count))
+m := iter8BuiltInPrefix + "/" + gRPCRequestCountMetricName
+mm := MetricMeta{
+	Description: "number of gRPC requests sent",
+	Type:        CounterMetricType,
+}
+in.updateMetric(m, mm, i, float64(gr[i].Count))
 ```
 Use the above pattern whenever you create/update metrics (single method for both). Refer to `base/collect_grpc.go` for more context.
 
@@ -126,7 +126,7 @@ echo '{{ end }}' >> templates/_experiment.tpl
 ```
 
 You can now do
-```
+```shell
 iter8 run
 ```
 
